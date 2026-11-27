@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
   // Hides the floating dev-mode badge so the UI looks production-clean
   // even while running `next dev`.
   devIndicators: false,
+  // `next dev` would otherwise write a managed block into AGENTS.md on every
+  // start. This project has no agent files, so keep the repo free of that noise.
+  agentRules: false,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
