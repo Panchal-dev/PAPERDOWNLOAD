@@ -11,12 +11,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 // Base + variant class maps (kept outside the component for clarity).
+// `gtu-btn` carries the shared lift/press interaction from globals.css.
 const BASE_CLASSES =
-  "inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "gtu-btn inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    "bg-[var(--gtu-accent)] text-white hover:bg-[var(--gtu-accent-hover)]",
+  // Gradient + sheen live in globals.css so hover states cannot drift.
+  primary: "gtu-btn-primary text-white",
   secondary:
     "border border-[var(--gtu-border-strong)] bg-[var(--gtu-elevated)] text-[var(--gtu-text)] hover:border-[var(--gtu-accent)]",
   ghost: "text-[var(--gtu-text-secondary)] hover:text-[var(--gtu-text)]",

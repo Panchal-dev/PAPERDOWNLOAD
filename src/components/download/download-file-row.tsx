@@ -10,6 +10,7 @@ import { Eye, FileText } from "lucide-react";
 import { CircularLoader } from "@/components/ui/circular-loader";
 import { formatBytes } from "@/utils/format";
 import { getFileBytes, saveBytes, viewFile } from "@/lib/paper-engine";
+import { celebrate } from "@/lib/celebrate";
 import type { DownloadFileItem } from "@/types/download.types";
 
 export function DownloadFileRow({
@@ -37,6 +38,8 @@ export function DownloadFileRow({
     setSaving(true);
     try {
       saveBytes(await getFileBytes(file), file.filename);
+      // Small burst per saved file — success only, never on failure.
+      celebrate({ intensity: "small" });
     } catch (error) {
       onError(error instanceof Error ? error.message : "Download failed. Retry.");
     } finally {

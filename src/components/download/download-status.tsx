@@ -19,6 +19,15 @@ export function DownloadStatus({
       </div>
     );
   }
+  if (status === DOWNLOAD_STATUS.success) {
+    return (
+      <div aria-live="polite">
+        <Alert tone="success" className="gtu-success-glow">
+          Papers ready — download a file below or use the bulk actions.
+        </Alert>
+      </div>
+    );
+  }
   if (status === DOWNLOAD_STATUS.error && error) {
     return (
       <div aria-live="polite">

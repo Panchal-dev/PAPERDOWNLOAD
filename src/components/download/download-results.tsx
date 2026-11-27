@@ -6,7 +6,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, Combine, Download, Link2 } from "lucide-react";
+import { Archive, Combine, Download, Link2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { SelectAllCheckbox } from "@/components/download/select-all-checkbox";
 import { useFileSelection } from "@/hooks/use-file-selection";
 import { downloadFilesAsZip, type ZipProgress } from "@/lib/zip-client";
 import { getFileBytes, mergeSelection, saveBytes } from "@/lib/paper-engine";
+import { celebrate } from "@/lib/celebrate";
 import { sortNewestFirst } from "@/lib/sessions";
 import type {
   DownloadFileItem,
@@ -171,6 +172,7 @@ export function DownloadResults({
     if (failed.length > 0) {
       setBulkError(`${failed.length} file(s) could not be downloaded: ${failed.join(", ")}. Retry.`);
     } else {
+      celebrate({ intensity: "medium" });
       clear();
     }
   }
@@ -185,6 +187,7 @@ export function DownloadResults({
     try {
       const { blob, filename } = await mergeSelection(targets, subjects);
       saveBytes(blob, filename);
+      celebrate({ intensity: "large" });
       clear();
     } catch (error) {
       setBulkError(error instanceof Error ? error.message : "Merge failed. Retry.");
@@ -205,6 +208,7 @@ export function DownloadResults({
       if (final.failed.length > 0) {
         setBulkError(`ZIP saved, but ${final.failed.length} file(s) could not be fetched: ${final.failed.join(", ")}`);
       } else {
+        celebrate({ intensity: "large" });
         clear();
       }
     } catch (error) {
@@ -219,6 +223,12 @@ export function DownloadResults({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
+        {result.files.length > 0 && pendingCount === 0 && (
+          <Badge tone="success" className="gtu-success-pop">
+            <Sparkles className="gtu-sparkle mr-1 h-3 w-3" aria-hidden="true" />
+            Ready
+          </Badge>
+        )}
         {result.processingTime && (
           <Badge tone="neutral">{result.processingTime}</Badge>
         )}
@@ -296,6 +306,14 @@ export function DownloadResults({
           <Button
             onClick={downloadZip}
             disabled={selected.size === 0 || busy}
+            onPointerDown={(event) => {
+              if (selected.size === 0 || busy) return;
+              celebrate({
+                intensity: "tiny",
+                x: event.clientX,
+                y: event.clientY,
+              });
+            }}
             className="px-3 py-1.5 text-xs"
           >
             {zipping ? (

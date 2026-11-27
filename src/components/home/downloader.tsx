@@ -16,6 +16,7 @@ import { downloadRequestSchema } from "@/schemas/download.schema";
 import { useCourseSelection } from "@/hooks/use-course-selection";
 import { useDownload } from "@/hooks/use-download";
 import { readUrlState, writeUrlState } from "@/lib/url-state";
+import { celebrate } from "@/lib/celebrate";
 import {
   coursesFromSubjectCodes,
   parseSubjectCodes,
@@ -51,6 +52,18 @@ export function Downloader({
   );
 
   const { status, data, error, pendingCount, download, reset } = useDownload();
+
+  // One big burst per completed run — guarded by run id so streamed result
+  // updates and re-renders cannot retrigger it. Skipped for empty results.
+  const celebratedRun = useRef(0);
+  useEffect(() => {
+    if (status !== DOWNLOAD_STATUS.success) return;
+    if (celebratedRun.current === runId) return;
+    celebratedRun.current = runId;
+    if ((data?.files.length ?? 0) > 0) {
+      celebrate({ intensity: "large" });
+    }
+  }, [status, data, runId]);
 
   const loading = status === DOWNLOAD_STATUS.loading;
   const codes = useMemo(() => parseSubjectCodes(subjectsRaw), [subjectsRaw]);
