@@ -1,6 +1,6 @@
 // Downloader: the core form + results orchestrator for the home page.
 // Owns selection state and syncs it to the URL. No captcha / human check.
-// One fetch returns the syllabus, every paper and the merged PDFs.
+// Syllabus and archive results arrive independently.
 
 "use client";
 
@@ -232,7 +232,10 @@ export function Downloader({
             </div>
             <SubjectInput value={subjectsRaw} onChange={handleSubjectsChange} />
             <DownloadButton key={runId} loading={loading} disabled={!formValid} />
-            <DownloadStatus status={status} error={error} />
+            <DownloadStatus
+              status={status === DOWNLOAD_STATUS.success && !data?.files.length ? DOWNLOAD_STATUS.idle : status}
+              error={error}
+            />
           </form>
         </Card>
       </section>

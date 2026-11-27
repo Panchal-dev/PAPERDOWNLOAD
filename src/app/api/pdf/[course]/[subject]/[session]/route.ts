@@ -1,24 +1,10 @@
-// GET /api/pdf/:course/:subject/:session  (session = W2024 | S2025 | SYLLABUS)
-// Streams one upstream PDF through this origin with
-//   Content-Disposition: attachment  -> real download, never a new tab
-//   Cache-Control: public, s-maxage  -> the CDN keeps a copy for a day and
-//                                       then drops it (this IS the "temporary
-//                                       storage with auto-delete"; no DB).
-// Streaming means no 4.5 MB body limit and ~64 KB memory per request.
-// ?inline=1 serves it inline for the "View" button.
-
 import { NextRequest, NextResponse } from "next/server";
-import { parsePaperRef, upstreamUrl, outputFilename } from "@/server/gtu-urls";
+import { DOWNLOAD_CONFIG } from "@/config/download.config";
+import { GTU_USER_AGENT, parsePaperRef, upstreamUrl, outputFilename } from "@/server/gtu-urls";
 import { checkRateLimit, clientKey } from "@/server/rate-limit";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
-
-const UPSTREAM_TIMEOUT_MS = 20_000;
-const CDN_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-  "(KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+export const maxDuration = 30;
 
 export async function GET(
   request: NextRequest,
@@ -33,45 +19,85 @@ export async function GET(
     return NextResponse.json({ error: "Invalid paper reference." }, { status: 400 });
   }
 
+  const headOnly = request.method === "HEAD";
+  const signal = AbortSignal.any([
+    request.signal,
+    AbortSignal.timeout(headOnly ? DOWNLOAD_CONFIG.lookupTimeoutMs : DOWNLOAD_CONFIG.fetchTimeoutMs),
+  ]);
   let upstream: Response;
   try {
     upstream = await fetch(upstreamUrl(ref), {
-      headers: { "User-Agent": UA, Accept: "application/pdf,*/*" },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      method: headOnly ? "HEAD" : "GET",
+      headers: { "User-Agent": GTU_USER_AGENT, Accept: "application/pdf", "Accept-Encoding": "identity" },
+      signal,
       cache: "no-store",
-      // Never let an upstream redirect take the request off the allow-list.
-      redirect: "manual",
+      redirect: "error",
     });
   } catch {
-    return NextResponse.json({ error: "GTU server did not respond. Retry." }, { status: 504 });
-  }
-  if (upstream.status >= 300 && upstream.status < 400) {
     return NextResponse.json(
-      { error: "GTU redirected the request; refusing to follow." },
-      { status: 502 },
+      { error: "GTU server did not respond. Retry." },
+      { status: signal.aborted ? 504 : 502 },
     );
   }
-  if (upstream.status === 404 || upstream.status === 403) {
+  // S3 reports a missing syllabus as 403 when listing the bucket is denied.
+  if (upstream.status === 404 || (ref.session === "SYLLABUS" && upstream.status === 403)) {
+    await upstream.body?.cancel().catch(() => undefined);
     return NextResponse.json(
       { error: "Paper not found on GTU." },
-      { status: 404, headers: { "Cache-Control": "public, s-maxage=3600" } },
+      { status: 404, headers: { "Cache-Control": "public, max-age=30, s-maxage=300" } },
     );
   }
-  if (!upstream.ok || !upstream.body) {
+  if (upstream.status !== 200) {
+    await upstream.body?.cancel().catch(() => undefined);
     return NextResponse.json({ error: `GTU error ${upstream.status}. Retry.` }, { status: 502 });
   }
 
-  // Peek the first chunk: refuse HTML error pages served as 200.
+  const inline = request.nextUrl.searchParams.get("inline") === "1";
+  const headers = new Headers({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${outputFilename(ref)}"`,
+    "Cache-Control": "public, max-age=300, s-maxage=3600",
+    "X-Content-Type-Options": "nosniff",
+  });
+  const len = upstream.headers.get("content-length");
+  if (len && !upstream.headers.has("content-encoding")) headers.set("Content-Length", len);
+
+  if (headOnly && upstream.headers.get("content-type")?.split(";")[0] === "application/pdf") {
+    return new Response(null, { headers });
+  }
+  if (!upstream.body) {
+    return NextResponse.json({ error: "GTU returned no PDF." }, { status: 502 });
+  }
+
+  // Validate the PDF signature even if it spans more than one stream chunk.
   const reader = upstream.body.getReader();
-  const first = await reader.read();
-  const head = first.value ? new TextDecoder().decode(first.value.subarray(0, 5)) : "";
-  if (!head.startsWith("%PDF")) {
+  const signature = new Uint8Array(5);
+  const chunks: Uint8Array[] = [];
+  let offset = 0;
+  try {
+    while (offset < signature.length) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.length === 0) continue;
+      chunks.push(value);
+      const prefix = value.subarray(0, signature.length - offset);
+      signature.set(prefix, offset);
+      offset += prefix.length;
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return NextResponse.json(
+      { error: "GTU interrupted the PDF response. Retry." },
+      { status: signal.aborted ? 504 : 502 },
+    );
+  }
+  if (new TextDecoder().decode(signature) !== "%PDF-") {
     await reader.cancel().catch(() => undefined);
     return NextResponse.json({ error: "GTU returned a non-PDF file." }, { status: 502 });
   }
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      if (first.value) controller.enqueue(first.value);
+      for (const chunk of chunks) controller.enqueue(chunk);
     },
     async pull(controller) {
       const { done, value } = await reader.read();
@@ -83,15 +109,7 @@ export async function GET(
     },
   });
 
-  const inline = request.nextUrl.searchParams.get("inline") === "1";
-  const name = outputFilename(ref);
-  const headers = new Headers({
-    "Content-Type": "application/pdf",
-    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name}"`,
-    "Cache-Control": CDN_CACHE,
-    "X-Content-Type-Options": "nosniff",
-  });
-  const len = upstream.headers.get("content-length");
-  if (len) headers.set("Content-Length", len);
-  return new Response(body, { status: 200, headers });
+  return new Response(body, { headers });
 }
+
+export const HEAD = GET;

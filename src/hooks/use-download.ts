@@ -5,14 +5,13 @@
 
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DOWNLOAD_STATUS } from "@/constants/download.constants";
 import { downloadRequestSchema } from "@/schemas/download.schema";
 import { discover } from "@/lib/paper-engine";
 import {
   applyDownloadEvent,
   EMPTY_DOWNLOAD_RESPONSE,
-  pendingCountOf,
 } from "@/lib/download-progress";
 import type {
   DownloadEvent,
@@ -113,10 +112,9 @@ export function useDownload() {
   );
 
   const pendingCount =
-    state.status === DOWNLOAD_STATUS.loading ? pendingCountOf(state.data) : 0;
+    state.status === DOWNLOAD_STATUS.loading ? (state.data?.pendingCount ?? 0) : 0;
 
-  // Clears results/errors back to idle and cancels any running fetch.
-  const reset = useCallback(() => {
+  const stop = useCallback(() => {
     inFlight.current?.abort();
     inFlight.current = null;
     buffered.current = [];
@@ -124,8 +122,13 @@ export function useDownload() {
       cancelAnimationFrame(frame.current);
       frame.current = null;
     }
-    setState(INITIAL_STATE);
   }, []);
+  useEffect(() => stop, [stop]);
+
+  const reset = useCallback(() => {
+    stop();
+    setState(INITIAL_STATE);
+  }, [stop]);
 
   return { ...state, pendingCount, download, reset };
 }

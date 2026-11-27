@@ -338,6 +338,17 @@ export function DownloadResults({
 
       {bulkError && <Alert tone="error">{bulkError}</Alert>}
 
+      {result.failed.length > 0 && (
+        <Alert tone="info">Could not check: {result.failed.join(", ")}. Try fetching again.</Alert>
+      )}
+
+      {pendingCount === 0 && result.files.length === 0 && result.failed.length === 0 && (
+        <EmptyState
+          title="No files found"
+          description="GTU has no papers or syllabus for the selected course and subject codes. Check the codes and try again."
+        />
+      )}
+
       {cards.map((card) => (
         <Card key={card.key} className="overflow-hidden">
           <CardHeaderRow
@@ -365,10 +376,10 @@ export function DownloadResults({
       ))}
 
       {pendingCount > 0 && (
-        <Card className="p-5" aria-label="Files still loading">
+        <Card className="p-5" aria-label="GTU lookups still running">
           <p className="mb-3 flex items-center gap-2 text-[13px] font-semibold">
-            <CircularLoader size={14} label="Fetching remaining files" />
-            Fetching {pendingCount} more…
+            <CircularLoader size={14} label="Checking GTU" />
+            {pendingCount} GTU {pendingCount === 1 ? "lookup" : "lookups"} remaining…
           </p>
           {Array.from({ length: Math.min(pendingCount, PENDING_SKELETON_ROWS) }).map(
             (_, index) => (

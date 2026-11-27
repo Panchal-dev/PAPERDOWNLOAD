@@ -11,7 +11,7 @@ export interface DownloadFileItem {
   subject: string;
   // W2024 | S2025 for singles; "SYLLABUS" for the syllabus.
   session?: string;
-  // Where the bytes come from (GTU URL for papers, /api/pdf for syllabus).
+  // Inline view URL (GTU for papers, our proxy for syllabi).
   url?: string;
   sizeBytes?: number;
   // Merged items: source filenames in chronological order.
@@ -25,22 +25,19 @@ export interface DownloadRequest {
   subjects: string[];
 }
 
-// Progressive protocol: the engine emits one event per landed file.
+export interface ArchivePaper {
+  session: string;
+  sizeBytes?: number;
+}
+
 export type DownloadEvent =
-  | { type: "start"; totalPdfs: number }
+  | { type: "start"; pendingCount: number }
   | { type: "file"; file: DownloadFileItem }
-  | { type: "unavailable"; entry: string }
-  | {
-      type: "done";
-      successCount: number;
-      totalPdfs: number;
-      processingTime: string;
-    }
-  | { type: "error"; message: string };
+  | { type: "settled"; failed?: string }
+  | { type: "done"; processingTime: string };
 
 export interface DownloadResponse {
-  successCount: number;
-  totalPdfs: number;
+  pendingCount: number;
   files: DownloadFileItem[];
   failed: string[];
   processingTime: string;

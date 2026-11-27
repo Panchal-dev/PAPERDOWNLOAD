@@ -2,12 +2,9 @@
 // Nothing secret here — secrets only enter via environment variables.
 
 import type { NextConfig } from "next";
-import { DOWNLOAD_CONFIG } from "./src/config/download.config";
-
 const isProduction = process.env.NODE_ENV === "production";
 
-// The browser fetches papers straight from GTU, so that origin must stay in
-// connect-src. Everything else is same-origin. 'unsafe-inline' is required by
+// All browser fetches are same-origin. 'unsafe-inline' is required by
 // Next's bootstrap scripts and the no-flash theme script; a nonce-based CSP
 // would force every page to render dynamically, which this app does not need.
 const CSP = [
@@ -18,7 +15,7 @@ const CSP = [
   "font-src 'self'",
   "media-src 'self'",
   "worker-src 'self' blob:",
-  `connect-src 'self' ${new URL(DOWNLOAD_CONFIG.gtuBaseUrl).origin}${isProduction ? "" : " ws: wss:"}`,
+  `connect-src 'self'${isProduction ? "" : " ws: wss:"}`,
   "frame-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",

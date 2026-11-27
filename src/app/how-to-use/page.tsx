@@ -26,7 +26,7 @@ const STEPS = [
   {
     num: "3",
     title: 'Click "Fetch papers"',
-    body: "One click fetches everything in parallel, straight from GTU: the official syllabus, every individual paper from 2017 up to the current year, plus three merged PDFs: Merge Summer, Merge Winter and Merge All (oldest → newest).",
+    body: "One click checks the official GTU paper archive and the syllabus in parallel. Each result appears as soon as it's found. Merge Summer, Merge Winter and Merge All are built when you open or download them (oldest → newest).",
   },
   {
     num: "4",
@@ -47,9 +47,9 @@ const STEPS = [
 
 const FAQS = [
   {
-    question: "A paper shows as unavailable — why?",
+    question: "Why is a paper missing?",
     answer:
-      "The GTU archive has no PDF for that session and subject. Older or less-common subjects often have gaps. Missing entries are counted in the \"unavailable\" badge above the results.",
+      "Only sessions listed in GTU’s official Question Paper Repository appear here. If a lookup failed, the results tell you which subject to retry.",
   },
   {
     question: "The syllabus is missing.",
@@ -59,7 +59,7 @@ const FAQS = [
   {
     question: "My download link stopped working.",
     answer:
-      "Generated merged-pack files expire after a few hours to save disk space. Re-run the same fetch — the shareable URL in the address bar remembers your course and subjects.",
+      "Merged PDFs are built in your browser. Re-run the search and download the file again — the shareable URL remembers your course and subjects.",
   },
   {
     question: "The request timed out or failed.",
