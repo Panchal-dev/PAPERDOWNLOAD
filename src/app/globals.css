@@ -272,7 +272,7 @@ body {
 }
 
 /* ─── Success feedback ──────────────────────────────────────────────────── */
-/* Banner/entrance pop that pairs with the confetti burst. */
+/* Entrance pop used by the "Ready" badge, pairing with the confetti burst. */
 @keyframes gtu-success-pop {
   0% { opacity: 0; transform: translateY(6px) scale(0.97); }
   60% { opacity: 1; }
@@ -281,18 +281,6 @@ body {
 
 .gtu-success-pop {
   animation: gtu-success-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* One-shot halo that fades outward — no layout impact. */
-@keyframes gtu-success-glow {
-  0% { box-shadow: 0 0 0 0 rgba(52, 201, 142, 0.35); }
-  100% { box-shadow: 0 0 0 12px rgba(52, 201, 142, 0); }
-}
-
-.gtu-success-glow {
-  animation:
-    gtu-success-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both,
-    gtu-success-glow 1.2s ease-out;
 }
 
 /* Gentle sparkle used by the "Ready" badge and the main CTA. */
@@ -313,7 +301,6 @@ body {
   .gtu-fade-up-delayed,
   .gtu-btn-cta,
   .gtu-success-pop,
-  .gtu-success-glow,
   .gtu-sparkle {
     animation: none;
   }
