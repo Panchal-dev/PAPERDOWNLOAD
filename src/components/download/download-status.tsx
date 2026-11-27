@@ -1,4 +1,4 @@
-// Status line under the form: live region for loading/success/error.
+// Status line under the form: live region for loading/error states.
 // Screen readers announce changes via aria-live="polite".
 
 import { DOWNLOAD_STATUS } from "@/constants/download.constants";
@@ -16,15 +16,6 @@ export function DownloadStatus({
     return (
       <div aria-live="polite">
         <Alert tone="info">Fetching papers from the GTU archive…</Alert>
-      </div>
-    );
-  }
-  if (status === DOWNLOAD_STATUS.success) {
-    return (
-      <div aria-live="polite">
-        <Alert tone="success" className="gtu-success-glow">
-          Papers ready — download a file below or use the bulk actions.
-        </Alert>
       </div>
     );
   }
