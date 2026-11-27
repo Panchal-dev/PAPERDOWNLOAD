@@ -52,19 +52,20 @@ Select any files (checkboxes / Select all) and pick one of three actions:
 ## Run
 
 ```bash
-npm ci                 # Node 22.23.4+ / 24.22.1+ / 26.12.1+
-npm run dev            # http://localhost:3000
-npm run lint && npm run typecheck && npm test
-npm run build && npm start
+pnpm install           # Node 22.23.4+ / 24.22.1+ / 26.12.1+
+pnpm dev               # http://localhost:3000
+pnpm lint && pnpm typecheck && pnpm test
+pnpm build && pnpm start
 ```
 
-npm is the only supported package manager: `package-lock.json` is the single
-lockfile and `packageManager` pins the npm version.
+pnpm is the only supported package manager: `pnpm-lock.yaml` is the single
+lockfile and `packageManager` pins the pnpm version. Vercel detects both
+automatically, so no build settings are needed.
 
 Self-contained Node server (any VPS / box):
 
 ```bash
-NEXT_OUTPUT=standalone NEXT_PUBLIC_APP_URL=https://your.domain npm run build
+NEXT_OUTPUT=standalone NEXT_PUBLIC_APP_URL=https://your.domain pnpm build
 cp -r .next/static .next/standalone/.next/static
 cd .next/standalone && PORT=3000 HOSTNAME=0.0.0.0 node server.js
 ```
